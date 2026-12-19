@@ -795,7 +795,11 @@ static void ds_update(dm_device *dw, ID3D11DeviceContext *ctx, ID3D11Resource *d
     if (t->texel == 8)
     {
         UINT w = x1 - x0, rows = y1 - y0, x, y;
-        unsigned char *depth = malloc((size_t)w * 4 * rows);
+        /* The rows go at D3DMetal's pitch, but a driver which follows the API reads the
+         * last one at the texture's: 8 bytes a texel.  The zeroed tail holds that read,
+         * which past a buffer of rows * w * 4 bytes faults in the driver (under its lock,
+         * where the test framework's exception handler leaves it held). */
+        unsigned char *depth = calloc(1, (size_t)w * 4 * (rows + 1));
 
         if (!depth)
             return;
